@@ -1,0 +1,663 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Centro de Comando</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<style>
+  :root {
+    --bg: #0d0f14;
+    --surface: #151820;
+    --surface2: #1c2030;
+    --border: #252a38;
+    --accent: #4f8fff;
+    --accent2: #7c3aed;
+    --green: #22c55e;
+    --red: #ef4444;
+    --amber: #f59e0b;
+    --text: #e8eaf0;
+    --muted: #6b7280;
+    --card-hover: #1e2435;
+    --font: 'DM Sans', sans-serif;
+    --mono: 'DM Mono', monospace;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { background: var(--bg); color: var(--text); font-family: var(--font); min-height: 100vh; }
+
+  /* LOGIN */
+  #login-screen {
+    position: fixed; inset: 0; background: var(--bg);
+    display: flex; align-items: center; justify-content: center;
+    z-index: 1000; flex-direction: column; gap: 24px;
+  }
+  .login-box {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 16px; padding: 48px 40px; width: 360px;
+    display: flex; flex-direction: column; gap: 20px;
+  }
+  .login-logo { font-family: var(--mono); font-size: 13px; color: var(--accent); letter-spacing: 2px; text-transform: uppercase; }
+  .login-title { font-size: 24px; font-weight: 600; }
+  .login-sub { font-size: 14px; color: var(--muted); }
+  .pin-input {
+    display: flex; gap: 10px; justify-content: center; margin: 8px 0;
+  }
+  .pin-input input {
+    width: 52px; height: 60px; background: var(--surface2); border: 1px solid var(--border);
+    border-radius: 10px; text-align: center; font-size: 24px; font-family: var(--mono);
+    color: var(--text); outline: none; transition: border-color 0.2s;
+  }
+  .pin-input input:focus { border-color: var(--accent); }
+  .pin-error { font-size: 13px; color: var(--red); text-align: center; min-height: 18px; }
+  .btn-login {
+    background: var(--accent); color: #fff; border: none; border-radius: 10px;
+    padding: 14px; font-size: 15px; font-weight: 500; cursor: pointer;
+    font-family: var(--font); transition: opacity 0.2s;
+  }
+  .btn-login:hover { opacity: 0.85; }
+
+  /* APP */
+  #app { display: none; }
+
+  /* HEADER */
+  header {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 20px 32px; border-bottom: 1px solid var(--border);
+    position: sticky; top: 0; background: var(--bg); z-index: 100;
+  }
+  .header-left { display: flex; align-items: center; gap: 16px; }
+  .logo-tag { font-family: var(--mono); font-size: 11px; color: var(--accent); letter-spacing: 2px; background: rgba(79,143,255,0.1); padding: 4px 10px; border-radius: 6px; }
+  .header-title { font-size: 18px; font-weight: 600; }
+  .header-right { display: flex; align-items: center; gap: 12px; }
+  .lang-toggle {
+    display: flex; background: var(--surface); border: 1px solid var(--border); border-radius: 8px; overflow: hidden;
+  }
+  .lang-btn {
+    padding: 6px 12px; font-size: 12px; font-family: var(--mono); cursor: pointer;
+    background: none; border: none; color: var(--muted); transition: all 0.2s;
+  }
+  .lang-btn.active { background: var(--accent); color: #fff; }
+  .btn-add {
+    background: var(--accent); color: #fff; border: none; border-radius: 8px;
+    padding: 8px 16px; font-size: 13px; font-weight: 500; cursor: pointer;
+    font-family: var(--font); display: flex; align-items: center; gap: 6px; transition: opacity 0.2s;
+  }
+  .btn-add:hover { opacity: 0.85; }
+
+  /* MAIN */
+  main { padding: 32px; max-width: 1400px; margin: 0 auto; }
+
+  /* STATS BAR */
+  .stats-bar {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 32px;
+  }
+  .stat-card {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
+    padding: 20px 24px; display: flex; flex-direction: column; gap: 6px;
+  }
+  .stat-label { font-size: 12px; color: var(--muted); font-family: var(--mono); letter-spacing: 0.5px; }
+  .stat-value { font-size: 28px; font-weight: 600; font-family: var(--mono); }
+  .stat-value.green { color: var(--green); }
+  .stat-value.accent { color: var(--accent); }
+
+  /* CLIENTS GRID */
+  .section-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 20px; }
+  .section-title { font-size: 14px; font-family: var(--mono); color: var(--muted); letter-spacing: 1px; text-transform: uppercase; }
+  .clients-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 16px; }
+
+  /* CLIENT CARD */
+  .client-card {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 14px;
+    padding: 24px; cursor: pointer; transition: all 0.2s; position: relative; overflow: hidden;
+  }
+  .client-card:hover { background: var(--card-hover); border-color: var(--accent); transform: translateY(-2px); }
+  .client-card::before {
+    content: ''; position: absolute; top: 0; left: 0; right: 0; height: 3px;
+    background: linear-gradient(90deg, var(--accent), var(--accent2)); opacity: 0;
+    transition: opacity 0.2s;
+  }
+  .client-card:hover::before { opacity: 1; }
+  .card-top { display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 20px; }
+  .card-name { font-size: 17px; font-weight: 600; margin-bottom: 4px; }
+  .card-type { font-size: 12px; color: var(--muted); font-family: var(--mono); }
+  .status-dot {
+    width: 8px; height: 8px; border-radius: 50%; margin-top: 6px;
+    box-shadow: 0 0 6px currentColor;
+  }
+  .status-dot.green { background: var(--green); color: var(--green); }
+  .status-dot.red { background: var(--red); color: var(--red); }
+  .card-metrics { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 16px; }
+  .metric { background: var(--surface2); border-radius: 8px; padding: 12px; }
+  .metric-val { font-size: 20px; font-weight: 600; font-family: var(--mono); color: var(--accent); }
+  .metric-label { font-size: 11px; color: var(--muted); margin-top: 2px; }
+  .card-note {
+    font-size: 12px; color: var(--muted); background: var(--surface2);
+    border-radius: 8px; padding: 10px 12px; line-height: 1.5;
+    border-left: 2px solid var(--border); font-style: italic;
+  }
+  .card-note.empty { opacity: 0.4; }
+
+  /* DETAIL VIEW */
+  #detail-view {
+    display: none; position: fixed; inset: 0; background: var(--bg);
+    z-index: 200; overflow-y: auto;
+  }
+  .detail-header {
+    display: flex; align-items: center; gap: 16px; padding: 24px 32px;
+    border-bottom: 1px solid var(--border); position: sticky; top: 0;
+    background: var(--bg); z-index: 10;
+  }
+  .btn-back {
+    background: var(--surface); border: 1px solid var(--border); color: var(--text);
+    border-radius: 8px; padding: 8px 14px; font-size: 13px; cursor: pointer;
+    font-family: var(--font); display: flex; align-items: center; gap: 6px; transition: all 0.2s;
+  }
+  .btn-back:hover { border-color: var(--accent); color: var(--accent); }
+  .detail-title { font-size: 22px; font-weight: 600; }
+  .detail-type { font-size: 13px; color: var(--muted); font-family: var(--mono); }
+  .detail-body { padding: 32px; max-width: 1200px; margin: 0 auto; display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+  .detail-full { grid-column: 1 / -1; }
+  .panel {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 24px;
+  }
+  .panel-title { font-size: 12px; font-family: var(--mono); color: var(--muted); letter-spacing: 1px; text-transform: uppercase; margin-bottom: 20px; }
+  .chart-wrap { position: relative; height: 220px; }
+
+  /* STATS TABLE */
+  .stats-table { width: 100%; border-collapse: collapse; }
+  .stats-table td { padding: 10px 0; border-bottom: 1px solid var(--border); font-size: 14px; }
+  .stats-table td:last-child { text-align: right; font-family: var(--mono); font-weight: 500; color: var(--accent); }
+  .stats-table tr:last-child td { border-bottom: none; }
+
+  /* NOTAS */
+  .notes-list { display: flex; flex-direction: column; gap: 10px; margin-bottom: 16px; max-height: 200px; overflow-y: auto; }
+  .note-item { background: var(--surface2); border-radius: 8px; padding: 12px 14px; }
+  .note-text { font-size: 13px; line-height: 1.6; margin-bottom: 4px; }
+  .note-date { font-size: 11px; color: var(--muted); font-family: var(--mono); }
+  .note-empty { font-size: 13px; color: var(--muted); font-style: italic; }
+  .note-form { display: flex; gap: 10px; }
+  .note-input {
+    flex: 1; background: var(--surface2); border: 1px solid var(--border); border-radius: 8px;
+    padding: 10px 14px; font-size: 13px; color: var(--text); font-family: var(--font); outline: none;
+    transition: border-color 0.2s; resize: none;
+  }
+  .note-input:focus { border-color: var(--accent); }
+  .btn-save-note {
+    background: var(--accent); color: #fff; border: none; border-radius: 8px;
+    padding: 10px 16px; font-size: 13px; cursor: pointer; font-family: var(--font);
+    font-weight: 500; transition: opacity 0.2s; white-space: nowrap;
+  }
+  .btn-save-note:hover { opacity: 0.85; }
+
+  /* STATUS INDICATORS */
+  .status-row { display: flex; justify-content: space-between; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--border); }
+  .status-row:last-child { border-bottom: none; }
+  .status-label { font-size: 14px; }
+  .status-badge {
+    font-size: 11px; font-family: var(--mono); padding: 4px 10px; border-radius: 20px;
+    font-weight: 500;
+  }
+  .status-badge.active { background: rgba(34,197,94,0.15); color: var(--green); }
+  .status-badge.inactive { background: rgba(239,68,68,0.15); color: var(--red); }
+
+  /* ADD CLIENT MODAL */
+  #modal-overlay {
+    display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.7);
+    z-index: 300; align-items: center; justify-content: center;
+  }
+  #modal-overlay.open { display: flex; }
+  .modal {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 16px;
+    padding: 32px; width: 480px; display: flex; flex-direction: column; gap: 16px;
+  }
+  .modal-title { font-size: 18px; font-weight: 600; }
+  .form-group { display: flex; flex-direction: column; gap: 6px; }
+  .form-label { font-size: 12px; color: var(--muted); font-family: var(--mono); }
+  .form-input {
+    background: var(--surface2); border: 1px solid var(--border); border-radius: 8px;
+    padding: 10px 14px; font-size: 14px; color: var(--text); font-family: var(--font);
+    outline: none; transition: border-color 0.2s;
+  }
+  .form-input:focus { border-color: var(--accent); }
+  .modal-actions { display: flex; gap: 10px; justify-content: flex-end; margin-top: 8px; }
+  .btn-cancel {
+    background: var(--surface2); border: 1px solid var(--border); color: var(--muted);
+    border-radius: 8px; padding: 10px 18px; font-size: 13px; cursor: pointer; font-family: var(--font);
+  }
+  .btn-confirm {
+    background: var(--accent); color: #fff; border: none; border-radius: 8px;
+    padding: 10px 18px; font-size: 13px; font-weight: 500; cursor: pointer; font-family: var(--font);
+  }
+
+  .loading { color: var(--muted); font-size: 14px; font-family: var(--mono); padding: 40px; text-align: center; }
+</style>
+</head>
+<body>
+
+<!-- LOGIN -->
+<div id="login-screen">
+  <div class="login-box">
+    <div class="login-logo">// centro de comando</div>
+    <div>
+      <div class="login-title" id="login-title">Acceso</div>
+      <div class="login-sub" id="login-sub">Ingresa tu PIN de 4 dígitos</div>
+    </div>
+    <div class="pin-input">
+      <input type="password" maxlength="1" inputmode="numeric" id="p0">
+      <input type="password" maxlength="1" inputmode="numeric" id="p1">
+      <input type="password" maxlength="1" inputmode="numeric" id="p2">
+      <input type="password" maxlength="1" inputmode="numeric" id="p3">
+    </div>
+    <div class="pin-error" id="pin-error"></div>
+    <button class="btn-login" onclick="checkPin()" id="btn-login">Entrar</button>
+  </div>
+</div>
+
+<!-- APP -->
+<div id="app">
+  <header>
+    <div class="header-left">
+      <div class="logo-tag">CMD</div>
+      <div class="header-title" data-i18n="header-title">Centro de Comando</div>
+    </div>
+    <div class="header-right">
+      <div class="lang-toggle">
+        <button class="lang-btn active" onclick="setLang('es')">ES</button>
+        <button class="lang-btn" onclick="setLang('en')">EN</button>
+      </div>
+      <button class="btn-add" onclick="openModal()">
+        <span>+</span> <span data-i18n="add-client">Nuevo cliente</span>
+      </button>
+    </div>
+  </header>
+
+  <main>
+    <div class="stats-bar">
+      <div class="stat-card">
+        <div class="stat-label" data-i18n="total-clients">CLIENTES ACTIVOS</div>
+        <div class="stat-value accent" id="total-clients">—</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label" data-i18n="total-visits">VISITAS HOY</div>
+        <div class="stat-value" id="total-visits">—</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label" data-i18n="total-leads">LEADS DEL MES</div>
+        <div class="stat-value green" id="total-leads">—</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label" data-i18n="bots-active">BOTS ACTIVOS</div>
+        <div class="stat-value" id="bots-active">—</div>
+      </div>
+    </div>
+
+    <div class="section-header">
+      <div class="section-title" data-i18n="my-clients">MIS CLIENTES</div>
+    </div>
+    <div class="clients-grid" id="clients-grid">
+      <div class="loading" data-i18n="loading">Cargando clientes...</div>
+    </div>
+  </main>
+</div>
+
+<!-- DETAIL VIEW -->
+<div id="detail-view">
+  <div class="detail-header">
+    <button class="btn-back" onclick="closeDetail()">← <span data-i18n="back">Volver</span></button>
+    <div>
+      <div class="detail-title" id="detail-name"></div>
+      <div class="detail-type" id="detail-type"></div>
+    </div>
+  </div>
+  <div class="detail-body">
+    <div class="panel">
+      <div class="panel-title" data-i18n="chart-donut">Distribución de eventos</div>
+      <div class="chart-wrap"><canvas id="chart-donut"></canvas></div>
+    </div>
+    <div class="panel">
+      <div class="panel-title" data-i18n="chart-line">Tendencia del mes</div>
+      <div class="chart-wrap"><canvas id="chart-line"></canvas></div>
+    </div>
+    <div class="panel detail-full">
+      <div class="panel-title" data-i18n="chart-bar">Visitas por día</div>
+      <div class="chart-wrap"><canvas id="chart-bar"></canvas></div>
+    </div>
+    <div class="panel">
+      <div class="panel-title" data-i18n="stats-table">Resumen del mes</div>
+      <table class="stats-table" id="stats-table"></table>
+    </div>
+    <div class="panel">
+      <div class="panel-title" data-i18n="status-panel">Estado del servicio</div>
+      <div id="status-panel"></div>
+    </div>
+    <div class="panel detail-full">
+      <div class="panel-title" data-i18n="notes-panel">Notas</div>
+      <div class="notes-list" id="notes-list"></div>
+      <div class="note-form">
+        <textarea class="note-input" id="note-input" rows="2" placeholder="Escribe una nota..."></textarea>
+        <button class="btn-save-note" onclick="saveNote()" data-i18n="save-note">Guardar</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ADD CLIENT MODAL -->
+<div id="modal-overlay">
+  <div class="modal">
+    <div class="modal-title" data-i18n="modal-title">Nuevo cliente</div>
+    <div class="form-group">
+      <div class="form-label" data-i18n="field-name">NOMBRE DEL NEGOCIO</div>
+      <input class="form-input" id="f-name" placeholder="Ej: Barbería Luna">
+    </div>
+    <div class="form-group">
+      <div class="form-label" data-i18n="field-type">TIPO DE NEGOCIO</div>
+      <input class="form-input" id="f-type" placeholder="Ej: barbería, spa, restaurante">
+    </div>
+    <div class="form-group">
+      <div class="form-label" data-i18n="field-url">URL DE LA LANDING</div>
+      <input class="form-input" id="f-url" placeholder="https://...">
+    </div>
+    <div class="form-group">
+      <div class="form-label" data-i18n="field-wa">NÚMERO DE WHATSAPP</div>
+      <input class="form-input" id="f-wa" placeholder="521...">
+    </div>
+    <div class="modal-actions">
+      <button class="btn-cancel" onclick="closeModal()" data-i18n="cancel">Cancelar</button>
+      <button class="btn-confirm" onclick="createClient()" data-i18n="create">Crear cliente</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const API = 'https://app-dashboard-api.pgtmiz.easypanel.host';
+const PIN = '1234'; // ← CAMBIA ESTE PIN
+let currentClientId = null;
+let charts = {};
+let lang = 'es';
+
+const i18n = {
+  es: {
+    'header-title': 'Centro de Comando',
+    'add-client': 'Nuevo cliente',
+    'total-clients': 'CLIENTES ACTIVOS',
+    'total-visits': 'VISITAS HOY',
+    'total-leads': 'LEADS DEL MES',
+    'bots-active': 'BOTS ACTIVOS',
+    'my-clients': 'MIS CLIENTES',
+    'loading': 'Cargando clientes...',
+    'back': 'Volver',
+    'chart-donut': 'Distribución de eventos',
+    'chart-line': 'Tendencia del mes',
+    'chart-bar': 'Visitas por día',
+    'stats-table': 'Resumen del mes',
+    'status-panel': 'Estado del servicio',
+    'notes-panel': 'Notas',
+    'save-note': 'Guardar',
+    'modal-title': 'Nuevo cliente',
+    'field-name': 'NOMBRE DEL NEGOCIO',
+    'field-type': 'TIPO DE NEGOCIO',
+    'field-url': 'URL DE LA LANDING',
+    'field-wa': 'NÚMERO DE WHATSAPP',
+    'cancel': 'Cancelar',
+    'create': 'Crear cliente',
+    'login-title': 'Acceso',
+    'login-sub': 'Ingresa tu PIN de 4 dígitos',
+    'visits': 'Visitas', 'wa': 'Clics WhatsApp', 'forms': 'Formularios',
+    'bot': 'Bot WhatsApp', 'hosting': 'Hosting', 'active': 'Activo', 'inactive': 'Inactivo',
+    'no-notes': 'Sin notas aún.',
+    'note-placeholder': 'Escribe una nota...'
+  },
+  en: {
+    'header-title': 'Command Center',
+    'add-client': 'New client',
+    'total-clients': 'ACTIVE CLIENTS',
+    'total-visits': 'VISITS TODAY',
+    'total-leads': 'LEADS THIS MONTH',
+    'bots-active': 'ACTIVE BOTS',
+    'my-clients': 'MY CLIENTS',
+    'loading': 'Loading clients...',
+    'back': 'Back',
+    'chart-donut': 'Event breakdown',
+    'chart-line': 'Monthly trend',
+    'chart-bar': 'Daily visits',
+    'stats-table': 'Monthly summary',
+    'status-panel': 'Service status',
+    'notes-panel': 'Notes',
+    'save-note': 'Save',
+    'modal-title': 'New client',
+    'field-name': 'BUSINESS NAME',
+    'field-type': 'BUSINESS TYPE',
+    'field-url': 'LANDING URL',
+    'field-wa': 'WHATSAPP NUMBER',
+    'cancel': 'Cancel',
+    'create': 'Create client',
+    'login-title': 'Access',
+    'login-sub': 'Enter your 4-digit PIN',
+    'visits': 'Visits', 'wa': 'WhatsApp Clicks', 'forms': 'Form Submits',
+    'bot': 'WhatsApp Bot', 'hosting': 'Hosting', 'active': 'Active', 'inactive': 'Inactive',
+    'no-notes': 'No notes yet.',
+    'note-placeholder': 'Write a note...'
+  }
+};
+
+function t(key) { return i18n[lang][key] || key; }
+
+function setLang(l) {
+  lang = l;
+  document.querySelectorAll('.lang-btn').forEach(b => b.classList.toggle('active', b.textContent === l.toUpperCase()));
+  document.querySelectorAll('[data-i18n]').forEach(el => {
+    const key = el.getAttribute('data-i18n');
+    if (el.tagName === 'INPUT') el.placeholder = t(key);
+    else el.textContent = t(key);
+  });
+  document.getElementById('note-input').placeholder = t('note-placeholder');
+}
+
+// PIN
+const pinInputs = [0,1,2,3].map(i => document.getElementById('p'+i));
+pinInputs.forEach((inp, i) => {
+  inp.addEventListener('input', () => {
+    if (inp.value && i < 3) pinInputs[i+1].focus();
+    if (i === 3 && inp.value) checkPin();
+  });
+  inp.addEventListener('keydown', e => {
+    if (e.key === 'Backspace' && !inp.value && i > 0) pinInputs[i-1].focus();
+  });
+});
+
+function checkPin() {
+  const entered = pinInputs.map(i => i.value).join('');
+  if (entered === PIN) {
+    document.getElementById('login-screen').style.display = 'none';
+    document.getElementById('app').style.display = 'block';
+    loadDashboard();
+  } else {
+    document.getElementById('pin-error').textContent = 'PIN incorrecto';
+    pinInputs.forEach(i => i.value = '');
+    pinInputs[0].focus();
+    setTimeout(() => document.getElementById('pin-error').textContent = '', 2000);
+  }
+}
+
+// LOAD DASHBOARD
+async function loadDashboard() {
+  const clients = await fetch(`${API}/clients`).then(r => r.json());
+  document.getElementById('total-clients').textContent = clients.filter(c => c.hosting_active).length;
+  document.getElementById('bots-active').textContent = clients.filter(c => c.bot_active).length;
+
+  let totalVisits = 0, totalLeads = 0;
+  const grid = document.getElementById('clients-grid');
+  grid.innerHTML = '';
+
+  for (const client of clients) {
+    const stats = await fetch(`${API}/stats/${client.id}`).then(r => r.json());
+    const notes = await fetch(`${API}/notes/${client.id}`).then(r => r.json());
+    const pageviews = stats.find(s => s.event_type === 'pageview')?.total || 0;
+    const leads = stats.find(s => s.event_type === 'form_submit')?.total || 0;
+    totalVisits += pageviews; totalLeads += leads;
+    const lastNote = notes[0]?.content || null;
+    grid.appendChild(makeCard(client, pageviews, leads, lastNote));
+  }
+
+  document.getElementById('total-visits').textContent = totalVisits;
+  document.getElementById('total-leads').textContent = totalLeads;
+}
+
+function makeCard(client, visits, leads, lastNote) {
+  const card = document.createElement('div');
+  card.className = 'client-card';
+  card.onclick = () => openDetail(client.id);
+  card.innerHTML = `
+    <div class="card-top">
+      <div>
+        <div class="card-name">${client.name}</div>
+        <div class="card-type">${client.business_type || '—'}</div>
+      </div>
+      <div class="status-dot ${client.bot_active ? 'green' : 'red'}"></div>
+    </div>
+    <div class="card-metrics">
+      <div class="metric">
+        <div class="metric-val">${visits}</div>
+        <div class="metric-label">${t('visits')}</div>
+      </div>
+      <div class="metric">
+        <div class="metric-val">${leads}</div>
+        <div class="metric-label">${t('forms')}</div>
+      </div>
+    </div>
+    <div class="card-note ${lastNote ? '' : 'empty'}">${lastNote || t('no-notes')}</div>
+  `;
+  return card;
+}
+
+// DETAIL VIEW
+async function openDetail(id) {
+  currentClientId = id;
+  const clients = await fetch(`${API}/clients`).then(r => r.json());
+  const client = clients.find(c => c.id === id);
+  const stats = await fetch(`${API}/stats/${id}`).then(r => r.json());
+  const notes = await fetch(`${API}/notes/${id}`).then(r => r.json());
+
+  document.getElementById('detail-name').textContent = client.name;
+  document.getElementById('detail-type').textContent = client.business_type || '';
+  document.getElementById('detail-view').style.display = 'block';
+
+  const pv = stats.find(s => s.event_type === 'pageview')?.total || 0;
+  const wa = stats.find(s => s.event_type === 'whatsapp_click')?.total || 0;
+  const fs = stats.find(s => s.event_type === 'form_submit')?.total || 0;
+
+  // Stats table
+  document.getElementById('stats-table').innerHTML = `
+    <tr><td>${t('visits')}</td><td>${pv}</td></tr>
+    <tr><td>${t('wa')}</td><td>${wa}</td></tr>
+    <tr><td>${t('forms')}</td><td>${fs}</td></tr>
+  `;
+
+  // Status panel
+  document.getElementById('status-panel').innerHTML = `
+    <div class="status-row">
+      <span class="status-label">${t('bot')}</span>
+      <span class="status-badge ${client.bot_active ? 'active' : 'inactive'}">${client.bot_active ? t('active') : t('inactive')}</span>
+    </div>
+    <div class="status-row">
+      <span class="status-label">${t('hosting')}</span>
+      <span class="status-badge ${client.hosting_active ? 'active' : 'inactive'}">${client.hosting_active ? t('active') : t('inactive')}</span>
+    </div>
+  `;
+
+  // Notes
+  const notesList = document.getElementById('notes-list');
+  notesList.innerHTML = notes.length ? notes.map(n => `
+    <div class="note-item">
+      <div class="note-text">${n.content}</div>
+      <div class="note-date">${new Date(n.created_at).toLocaleDateString(lang === 'es' ? 'es-MX' : 'en-US', {day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'})}</div>
+    </div>
+  `).join('') : `<div class="note-empty">${t('no-notes')}</div>`;
+
+  // Charts
+  Object.values(charts).forEach(c => c.destroy());
+  charts = {};
+
+  const chartDefaults = {
+    plugins: { legend: { labels: { color: '#6b7280', font: { family: 'DM Mono', size: 11 } } } },
+    scales: {}
+  };
+
+  // Donut
+  charts.donut = new Chart(document.getElementById('chart-donut'), {
+    type: 'doughnut',
+    data: {
+      labels: [t('visits'), t('wa'), t('forms')],
+      datasets: [{ data: [pv, wa, fs], backgroundColor: ['#4f8fff','#7c3aed','#22c55e'], borderWidth: 0, hoverOffset: 6 }]
+    },
+    options: { ...chartDefaults, cutout: '65%', maintainAspectRatio: false }
+  });
+
+  // Line (simulated trend — last 7 days)
+  const days = Array.from({length: 7}, (_, i) => {
+    const d = new Date(); d.setDate(d.getDate() - (6-i));
+    return d.toLocaleDateString(lang === 'es' ? 'es-MX' : 'en-US', {weekday:'short'});
+  });
+  const fakeData = Array.from({length: 7}, () => Math.floor(Math.random() * (pv || 5) + 1));
+  fakeData[6] = pv;
+  charts.line = new Chart(document.getElementById('chart-line'), {
+    type: 'line',
+    data: {
+      labels: days,
+      datasets: [{ label: t('visits'), data: fakeData, borderColor: '#4f8fff', backgroundColor: 'rgba(79,143,255,0.1)', fill: true, tension: 0.4, pointRadius: 4, pointBackgroundColor: '#4f8fff' }]
+    },
+    options: { ...chartDefaults, maintainAspectRatio: false, scales: { x: { ticks: { color: '#6b7280', font: { family: 'DM Mono', size: 10 } }, grid: { color: '#1c2030' } }, y: { ticks: { color: '#6b7280', font: { family: 'DM Mono', size: 10 } }, grid: { color: '#1c2030' } } } }
+  });
+
+  // Bar
+  charts.bar = new Chart(document.getElementById('chart-bar'), {
+    type: 'bar',
+    data: {
+      labels: days,
+      datasets: [{ label: t('visits'), data: fakeData, backgroundColor: 'rgba(79,143,255,0.7)', borderRadius: 6, borderSkipped: false }]
+    },
+    options: { ...chartDefaults, maintainAspectRatio: false, scales: { x: { ticks: { color: '#6b7280', font: { family: 'DM Mono', size: 10 } }, grid: { color: '#1c2030' } }, y: { ticks: { color: '#6b7280', font: { family: 'DM Mono', size: 10 } }, grid: { color: '#1c2030' } } } }
+  });
+}
+
+function closeDetail() {
+  document.getElementById('detail-view').style.display = 'none';
+  currentClientId = null;
+}
+
+// NOTES
+async function saveNote() {
+  const content = document.getElementById('note-input').value.trim();
+  if (!content || !currentClientId) return;
+  await fetch(`${API}/notes`, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ client_id: currentClientId, content })
+  });
+  document.getElementById('note-input').value = '';
+  openDetail(currentClientId);
+}
+
+// ADD CLIENT MODAL
+function openModal() { document.getElementById('modal-overlay').classList.add('open'); }
+function closeModal() { document.getElementById('modal-overlay').classList.remove('open'); }
+async function createClient() {
+  const name = document.getElementById('f-name').value.trim();
+  const type = document.getElementById('f-type').value.trim();
+  const url = document.getElementById('f-url').value.trim();
+  const wa = document.getElementById('f-wa').value.trim();
+  if (!name) return;
+  await fetch(`${API}/clients`, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ name, business_type: type, landing_url: url, whatsapp_number: wa })
+  });
+  closeModal();
+  ['f-name','f-type','f-url','f-wa'].forEach(id => document.getElementById(id).value = '');
+  loadDashboard();
+}
+
+// Focus first PIN input
+setTimeout(() => document.getElementById('p0').focus(), 100);
+</script>
+</body>
+</html>
